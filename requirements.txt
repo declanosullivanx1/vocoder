@@ -1,0 +1,3 @@
+# Local Development & HTTP Testing Server
+# Run: pip install -r requirements.txt
+aiohttp>=3.9.0

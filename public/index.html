@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+  UUIDv7:    01a2b2cb-568b-7941-b3c2-9a6373d385ea
+  SemVer:    v3.0.0
+  Timestamp: 2026-12-26T14:40:00Z
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="description" content="Enterprise Vocoder & Ambient Cross-Synthesis Engine: Real-time spectral envelope extraction and microtonal voice carving over noise fields.">
+  <meta name="theme-color" content="#09090b">
+  <title>Vocoder & Ambient Cross-Synthesis Engine</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-brand">
+      <svg class="brand-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2v20M17 5v14M7 9v6M22 8v8M2 11v2"/>
+      </svg>
+      <div>
+        <h1>AMBIENT VOCODER ENGINE</h1>
+        <span class="version-tag">v3.0.0</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-power" class="btn-primary" aria-pressed="false" aria-label="Toggle Audio Engine">
+        <span class="indicator-led" aria-hidden="true"></span>
+        <span id="power-text">START ENGINE</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- Top Row: Interactive 2D Ribbon & 3D Visualizer -->
+    <section class="panel-grid-top">
+      <article class="card visualizer-card">
+        <div class="card-header">
+          <h2>SPECTRAL WATERFALL & METERING</h2>
+          <span class="badge" id="latency-badge">0.0 ms ALGO DELAY</span>
+        </div>
+        <div class="canvas-wrapper" id="canvas-container">
+          <canvas id="spectral-canvas" width="640" height="240" aria-label="3D Spectral Waterfall and Formant Energy Display"></canvas>
+          <div class="limiter-led" id="limiter-led" aria-hidden="true" title="Padé Saturation Active"></div>
+        </div>
+      </article>
+
+      <article class="card ribbon-card">
+        <div class="card-header">
+          <h2>FORMANT WARP & CARVER PAD</h2>
+          <span class="badge badge-accent">2-AXIS ACCESSIBLE</span>
+        </div>
+        <div class="ribbon-wrapper">
+          <accessible-xy-ribbon id="xy-ribbon"></accessible-xy-ribbon>
+        </div>
+      </article>
+    </section>
+
+    <!-- Center Section: 32-Band Equalizer Rack (Container-Query Responsive) -->
+    <section class="card eq-card">
+      <div class="card-header">
+        <h2>32-BAND ANALYSIS & SYNTHESIS RACK</h2>
+        <div class="header-tags">
+          <span class="badge">4th-ORDER LR4</span>
+          <span class="badge badge-cyan">DYNAMIC CARVER</span>
+        </div>
+      </div>
+      <div class="eq-container" id="eq-container">
+        <div class="eq-rack" id="eq-rack">
+          <!-- Populated dynamically by app.js with container query grouping -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Precision Macro Controls -->
+    <section class="panel-grid-bottom">
+      <article class="card">
+        <div class="card-header">
+          <h2>BALLISTICS & CARVE DEPTH</h2>
+        </div>
+        <div class="controls-stack">
+          <accessible-audio-slider id="sl-attack" label="Attack Time" unit="ms" min="0.0005" max="0.010" step="0.0005" value="0.003"></accessible-audio-slider>
+          <accessible-audio-slider id="sl-release" label="Release Time" unit="ms" min="0.010" max="0.200" step="0.005" value="0.050"></accessible-audio-slider>
+          <accessible-audio-slider id="sl-carve" label="Carve Depth" unit="dB" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>MICROTONAL EDO TUNER</h2>
+          <span class="badge badge-amber" id="pitch-readout">F0: -- Hz</span>
+        </div>
+        <div class="controls-stack">
+          <accessible-audio-slider id="sl-edo" label="EDO Scale Division" unit="" min="1" max="72" step="1" value="12"></accessible-audio-slider>
+          <accessible-audio-slider id="sl-resmix" label="Resonator Tone Mix" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+          <accessible-audio-slider id="sl-ghost" label="Ghost Articulation" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+          <accessible-audio-slider id="sl-drywet" label="Master Dry / Wet" unit="%" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Live Assistive Status Region -->
+  <div role="status" aria-live="polite" class="sr-only" id="aria-status">Engine Idle</div>
+
+  <!-- Microphone Permission Error Dialog -->
+  <dialog id="dlg-mic-error" class="modal-dialog">
+    <div class="modal-content">
+      <h3>Microphone Access Blocked</h3>
+      <p>The Vocoder engine requires an active speech modulator input to sculpt the ambient noise carrier.</p>
+      <ol>
+        <li>Click the camera/microphone lock icon in your browser address bar.</li>
+        <li>Set <strong>Microphone</strong> permissions to <strong>Allow</strong>.</li>
+        <li>Reload the page or click below to retry.</li>
+      </ol>
+      <div class="modal-actions">
+        <button id="btn-mic-retry" class="btn-primary">RETRY CONNECTION</button>
+        <button id="btn-mic-synth" class="btn-secondary">USE INTERNAL TEST TONE</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+desc:Ambient Cross-Synthesis Vocoder & Dynamic Carver (v3.0.0)
+// UUIDv7:    01a2b2cb-568c-766c-ad32-0e8d1447f62a
+// SemVer:    v3.0.0
+// Timestamp: 2026-12-26T14:40:00Z
+
+slider1:1.0<0.5,2.0,0.01>Formant Pitch Warp
+slider2:3.0<0.5,10.0,0.1>Attack Time (ms)
+slider3:50.0<10.0,200.0,1.0>Release Time (ms)
+slider4:0.0<0.0,1.0,0.01>Sidechain Carve Depth
+slider5:0.0<0.0,1.0,0.01>Ghost Voice Blend
+slider6:1.0<0.0,1.0,0.01>Dry/Wet Mix
+
+in_pin:Carrier Left
+in_pin:Carrier Right
+in_pin:Modulator Mono
+out_pin:Output Left
+out_pin:Output Right
+
+@init
+NUM_BANDS = 16;
+PI = 3.141592653589793;
+TWO_PI = 6.283185307179586;
+DENORMAL = 0.0000000000000001; // EEL2-compliant anti-denormal constant
+
+cf = 0; env_array = 200; warped_env = 300;
+b0 = 1000; b2 = 1100; a1 = 1200; a2 = 1300;
+an_s1_z1 = 2000; an_s1_z2 = 2100; an_s2_z1 = 2200; an_s2_z2 = 2300;
+sy_s1_z1 = 2400; sy_s1_z2 = 2500; sy_s2_z1 = 2600; sy_s2_z2 = 2700;
+
+i = 0; logRatio = log(10000.0 / 100.0);
+loop(NUM_BANDS,
+  fc = 100.0 * exp((i / (NUM_BANDS - 1)) * logRatio);
+  cf[i] = fc;
+  w0 = TWO_PI * (fc / srate);
+  alpha = sin(w0) / (2.0 * 4.318);
+  invA0 = 1.0 / (1.0 + alpha);
+  b0[i] = alpha * invA0; b2[i] = -alpha * invA0;
+  a1[i] = (-2.0 * cos(w0)) * invA0; a2[i] = (1.0 - alpha) * invA0;
+  i += 1;
+);
+
+@slider
+attCoeff = exp(-1.0 / (srate * (slider2 * 0.001)));
+relCoeff = exp(-1.0 / (srate * (slider3 * 0.001)));
+carveDepth = slider4; ghostBlend = slider5; dryWet = slider6;
+
+@sample
+car = (spl0 + spl1) * 0.5;
+mod = spl2;
+
+vocSum = 0.0; carveSum = 0.0;
+b = 0;
+loop(NUM_BANDS,
+  out_an1 = b0[b] * mod + an_s1_z1[b];
+  an_s1_z1[b] = an_s1_z2[b] - a1[b] * out_an1;
+  an_s1_z2[b] = b2[b] * mod - a2[b] * out_an1;
+  out_an2 = b0[b] * out_an1 + an_s2_z1[b];
+  an_s2_z1[b] = an_s2_z2[b] - a1[b] * out_an2;
+  an_s2_z2[b] = b2[b] * out_an1 - a2[b] * out_an2;
+
+  absMod = abs(out_an2) + DENORMAL;
+  curEnv = env_array[b];
+  absMod > curEnv ? curEnv = attCoeff * curEnv + (1.0 - attCoeff) * absMod
+                  : curEnv = relCoeff * curEnv + (1.0 - relCoeff) * absMod;
+  env_array[b] = curEnv;
+
+  out_sy1 = b0[b] * car + sy_s1_z1[b];
+  sy_s1_z1[b] = sy_s1_z2[b] - a1[b] * out_sy1;
+  sy_s1_z2[b] = b2[b] * car - a2[b] * out_sy1;
+  out_sy2 = b0[b] * out_sy1 + sy_s2_z1[b];
+  sy_s2_z1[b] = sy_s2_z2[b] - a1[b] * out_sy2;
+  sy_s2_z2[b] = b2[b] * out_sy1 - a2[b] * out_sy2;
+
+  vocSum += out_sy2 * curEnv;
+  carveSum += out_sy2 * (1.0 - carveDepth * min(1.0, curEnv * 2.0));
+  b += 1;
+);
+
+vocSum *= 3.0;
+finalSample = (1.0 - dryWet) * carveSum + dryWet * ((1.0 - ghostBlend) * vocSum + ghostBlend * mod);
+x = max(-3.0, min(3.0, finalSample));
+satOut = (x * (27.0 + x * x)) / (27.0 + 9.0 * x * x);
+spl0 = satOut; spl1 = satOut;
