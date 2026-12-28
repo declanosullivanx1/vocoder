@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-79a8-9a92-2b1df2f5df83
+ * UUIDv7:    01a2bbbd-9348-71c9-bc86-10a487e30d81
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: WebGL & Canvas 2D Spectral Visualizer.
  *              Includes automated recovery from WebGL context losses.
  */

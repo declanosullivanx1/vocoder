@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-7c45-8c6d-d46cfe012383
+ * UUIDv7:    01a2bbbd-9348-7faf-8d7f-63100432deb8
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: Accessible 2-Axis XY Controller for Formant Warp & Dynamic Carver.
  *              Complies with WCAG 2.2 AA (SC 2.1.1, SC 2.5.8, SC 1.4.11).
  */
@@ -100,7 +100,7 @@ export class AccessibleXYRibbon extends HTMLElement {
     this.addEventListener('pointerup', endDrag);
     this.addEventListener('pointercancel', endDrag);
 
-    // 2-Axis Keyboard Stepping
+    // 2-Axis Keyboard Navigation
     this.addEventListener('keydown', (e) => {
       const step = e.shiftKey ? 0.05 : 0.01;
       let handled = false;

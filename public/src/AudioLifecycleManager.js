@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-7bd2-b3bd-6e8f6c20619a
+ * UUIDv7:    01a2bbbd-9348-74ef-b8f5-ca8a9ef11e2d
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: Manages browser AudioContext lifecycles, autoplay policy unlocking,
  *              and microphone acquisition resilience with error modals.
  */

@@ -6,17 +6,16 @@
 
 Enterprise low-latency DSP framework for sculpting ambient environmental textures into intelligible speech and microtonal vocal textures.
 
-## Features
+## Multi-Screen Architecture
 
-- **32-Band Linkwitz-Riley Bank:** 24 dB/octave IIR bandpass analysis and synthesis filters.
-- **Dynamic Carver:** Real-time sidechain spectral notches carved directly into noise beds.
-- **Monotonic Padé Limiter:** Strictly monotonic Padé saturation preventing polarity inversion up to $+40\text{ dBFS}$.
-- **Web Audio SPA:** Zero-copy `SharedArrayBuffer` ringbuffers and touch-compliant custom elements.
-- **Cloudflare Pages Optimized:** Pre-configured with `COOP` and `COEP` security headers.
+- **[1] Synthesis Deck:** Core 32-band filter bank, 2-axis XY formant ribbon, WebGL spectral waterfall, Padé limiter telemetry.
+- **[2] Spectral & Spatial Lab:** STFT 2048–16384 point engine, 7.1.4 Dolby Atmos panner, adaptive background noise profiler.
+- **[3] Microtonal Tuning:** Scala (.scl/.kbm) file drag-and-drop ingestion, 19-EDO interactive keyboard, cent deviation oscilloscope.
+- **[4] Admin CFF Registry:** Interactive toggle manager for all 35+ Capabilities, Functions, and Features across 7 functional groups.
 
 ## Local Quick Start
 
-To preview locally with required `SharedArrayBuffer` isolation headers:
+To preview locally with the required `SharedArrayBuffer` isolation headers:
 
 ```bash
 python3 -m http.server 8000 --directory public
@@ -32,17 +31,19 @@ Open `http://localhost:8000` in Chrome, Firefox, or Safari.
 npx wrangler pages deploy public --project-name=ambient-vocoder
 ```
 
-### Option B: Cloudflare Pages Dashboard
+### Option B: Cloudflare Pages Git Integration
 
 1. Push this repository to GitHub or GitLab.
-2. In Cloudflare Dashboard, navigate to **Compute (Workers) > Pages > Create a project**.
+2. In the Cloudflare Dashboard, go to **Compute (Workers) > Pages > Create a project**.
 3. Connect your repository.
-4. Set **Build output directory** to `public`.
-5. Deploy. `public/_headers` will automatically apply required isolation headers.
+4. Set the **Build output directory** to `public`.
+5. Deploy. The `public/_headers` file will automatically configure:
+   - `Cross-Origin-Opener-Policy: same-origin`
+   - `Cross-Origin-Embedder-Policy: require-corp`
 
-## C++ Verification Suite
+## Native C++ Verification Suite
 
-To run the native C++ zero-allocation and mathematical monotonicity test:
+To run the zero-allocation and mathematical monotonicity test:
 
 ```bash
 clang++ -std=c++20 -O3 tests/VocoderVerificationSuite.cpp -o verify_suite

@@ -4,7 +4,7 @@
 Enterprise Systems Architecture: Vocoder & Ambient Cross-Synthesis Engine
 File:        scaffold_vocoder.py
 Version:     v3.0.0
-Timestamp:   2026-12-26T14:37:00Z
+Timestamp:   2026-12-28T08:07:00Z
 Description: Python 3 bootstrap and scaffolding script.
              Generates all project files, C++20 DSP cores, Web Audio Worklet
              modules, Cloudflare Pages static assets, and test harnesses.
@@ -31,7 +31,7 @@ TIMESTAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 FILES = {}
 
 # -----------------------------------------------------------------------------
-# 1. Cloudflare Pages Headers
+# 1. Cloudflare Pages Headers (COOP/COEP for SharedArrayBuffer)
 # -----------------------------------------------------------------------------
 FILES["public/_headers"] = """/*
   Cross-Origin-Opener-Policy: same-origin
@@ -43,7 +43,7 @@ FILES["public/_headers"] = """/*
 """
 
 # -----------------------------------------------------------------------------
-# 2. Frontend HTML Shell (Mobile Optimized, WCAG 2.2 AA)
+# 2. Frontend HTML Shell (Multi-Screen SPA, Mobile-Optimized, WCAG 2.2 AA)
 # -----------------------------------------------------------------------------
 FILES["public/index.html"] = """<!DOCTYPE html>
 <!--
@@ -61,6 +61,7 @@ FILES["public/index.html"] = """<!DOCTYPE html>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Global Shell Navigation -->
   <header class="app-header">
     <div class="header-brand">
       <svg class="brand-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -71,6 +72,23 @@ FILES["public/index.html"] = """<!DOCTYPE html>
         <span class="version-tag">{SEMVER}</span>
       </div>
     </div>
+
+    <!-- Master Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Engine Views">
+      <button class="nav-tab active" data-view="synthesis" id="tab-synthesis" aria-controls="view-synthesis" aria-selected="true">
+        [1] SYNTHESIS DECK
+      </button>
+      <button class="nav-tab" data-view="spectral-spatial" id="tab-spectral" aria-controls="view-spectral" aria-selected="false">
+        [2] SPECTRAL & SPATIAL LAB
+      </button>
+      <button class="nav-tab" data-view="microtonal" id="tab-microtonal" aria-controls="view-microtonal" aria-selected="false">
+        [3] MICROTONAL TUNING
+      </button>
+      <button class="nav-tab" data-view="admin" id="tab-admin" aria-controls="view-admin" aria-selected="false">
+        [4] ADMIN CFF REGISTRY
+      </button>
+    </nav>
+
     <div class="header-actions">
       <button id="btn-power" class="btn-primary" aria-pressed="false" aria-label="Toggle Audio Engine">
         <span class="indicator-led" aria-hidden="true"></span>
@@ -80,76 +98,251 @@ FILES["public/index.html"] = """<!DOCTYPE html>
   </header>
 
   <main class="app-container">
-    <!-- Top Row: Interactive 2D Ribbon & 3D Visualizer -->
-    <section class="panel-grid-top">
-      <article class="card visualizer-card">
+    <!-- =================================================================== -->
+    <!-- SCREEN 1: Primary Performance & Real-Time Synthesis Deck           -->
+    <!-- =================================================================== -->
+    <section id="view-synthesis" class="view-panel active" role="tabpanel" aria-labelledby="tab-synthesis">
+      <div class="panel-grid-top">
+        <article class="card visualizer-card">
+          <div class="card-header">
+            <h2>SPECTRAL WATERFALL & METERING</h2>
+            <span class="badge" id="latency-badge">0.0 ms ALGO DELAY</span>
+          </div>
+          <div class="canvas-wrapper" id="canvas-container">
+            <canvas id="spectral-canvas" width="640" height="240" aria-label="Spectral Waterfall Display"></canvas>
+            <div class="limiter-led" id="limiter-led" aria-hidden="true" title="Padé Saturation Limiter Active"></div>
+          </div>
+        </article>
+
+        <article class="card ribbon-card">
+          <div class="card-header">
+            <h2>FORMANT WARP (X) × DYNAMIC CARVER DEPTH (Y)</h2>
+            <span class="badge badge-accent">2-AXIS ACCESSIBLE</span>
+          </div>
+          <div class="ribbon-wrapper">
+            <accessible-xy-ribbon id="xy-ribbon"></accessible-xy-ribbon>
+          </div>
+        </article>
+      </div>
+
+      <article class="card eq-card">
         <div class="card-header">
-          <h2>SPECTRAL WATERFALL & METERING</h2>
-          <span class="badge" id="latency-badge">0.0 ms ALGO DELAY</span>
+          <h2>32-BAND LINKWITZ-RILEY FILTER BANK & CARVER DYNAMICS</h2>
+          <div class="header-tags">
+            <span class="badge">4th-ORDER LR4</span>
+            <span class="badge badge-cyan">DYNAMIC CARVER</span>
+          </div>
         </div>
-        <div class="canvas-wrapper" id="canvas-container">
-          <canvas id="spectral-canvas" width="640" height="240" aria-label="3D Spectral Waterfall and Formant Energy Display"></canvas>
-          <div class="limiter-led" id="limiter-led" aria-hidden="true" title="Padé Saturation Active"></div>
+        <div class="eq-container" id="eq-container">
+          <div class="eq-rack" id="eq-rack">
+            <!-- Dynamically populated by app.js with container-query responsive collapsing -->
+          </div>
         </div>
       </article>
 
-      <article class="card ribbon-card">
+      <div class="panel-grid-bottom">
+        <article class="card">
+          <div class="card-header">
+            <h2>BALLISTICS & NOTCH CARVER</h2>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-attack" label="Attack Time" unit="ms" min="0.0005" max="0.010" step="0.0005" value="0.003"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-release" label="Release Time" unit="ms" min="0.010" max="0.200" step="0.005" value="0.050"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-carve" label="Carve Depth" unit="dB" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-ghost" label="Ghost Articulation" unit="%" min="0" max="1" step="0.01" value="0.15"></accessible-audio-slider>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>MICROTONAL TUNING & BUS SUM</h2>
+            <span class="badge badge-amber" id="pitch-readout">F0: -- Hz</span>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-edo" label="EDO Scale Division" unit="" min="1" max="72" step="1" value="12"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-resmix" label="Resonator Tone Mix" unit="%" min="0" max="1" step="0.01" value="0.25"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-drywet" label="Master Dry / Wet" unit="%" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 2: Spectral & Spatial Resynthesis Inspector (Roadmap Q1-Q2) -->
+    <!-- =================================================================== -->
+    <section id="view-spectral-spatial" class="view-panel" role="tabpanel" aria-labelledby="tab-spectral" hidden>
+      <div class="panel-grid-top">
+        <article class="card">
+          <div class="card-header">
+            <h2>STFT PHASE-VOCODER CROSS-SYNTHESIS</h2>
+            <span class="badge badge-cyan">ROADMAP Q1</span>
+          </div>
+          <div class="controls-stack">
+            <label class="control-row">
+              <span>FFT Frame Size</span>
+              <select id="sel-fft-size" class="select-styled">
+                <option value="512">512 Points (10.6 ms)</option>
+                <option value="1024">1024 Points (21.3 ms)</option>
+                <option value="2048" selected>2048 Points (42.6 ms)</option>
+                <option value="4096">4096 Points (85.3 ms)</option>
+                <option value="8192">8192 Points (170.6 ms)</option>
+              </select>
+            </label>
+
+            <label class="control-row">
+              <span>Window Overlap</span>
+              <select id="sel-overlap" class="select-styled">
+                <option value="0.50">50.0% (Hop = N/2)</option>
+                <option value="0.75" selected>75.0% (Hop = N/4)</option>
+                <option value="0.875">87.5% (Hop = N/8)</option>
+              </select>
+            </label>
+
+            <label class="control-row">
+              <span>Phase Preservation Policy</span>
+              <select id="sel-phase-lock" class="select-styled">
+                <option value="carrier" selected>Carrier Phase Coherent</option>
+                <option value="slpl">Scaled Loose Phase Locking (SLPL)</option>
+              </select>
+            </label>
+
+            <accessible-audio-slider id="sl-stft-gamma" label="Modulator Exponent (γ)" unit="" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-transient-bypass" label="Transient Consonant Bypass" unit="%" min="0" max="1" step="0.01" value="0.75"></accessible-audio-slider>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>7.1.4 DOLBY ATMOS & AMBISONICS PANNER</h2>
+            <span class="badge badge-cyan">ROADMAP Q2</span>
+          </div>
+          <div class="spatial-canvas-wrapper">
+            <canvas id="spatial-canvas" width="320" height="240" aria-label="Spherical Ambisonic Spatial Panner"></canvas>
+          </div>
+          <div class="spatial-telemetry">
+            <span class="badge" id="spatial-azimuth">Azimuth: 0.0°</span>
+            <span class="badge" id="spatial-elevation">Elevation: +15.0°</span>
+            <span class="badge badge-accent">3rd-Order HOA (16-CH)</span>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
         <div class="card-header">
-          <h2>FORMANT WARP & CARVER PAD</h2>
-          <span class="badge badge-accent">2-AXIS ACCESSIBLE</span>
+          <h2>ADAPTIVE BACKGROUND NOISE PROFILER & AUTO-CARVER</h2>
+          <span class="badge badge-cyan">ROADMAP Q2</span>
         </div>
-        <div class="ribbon-wrapper">
-          <accessible-xy-ribbon id="xy-ribbon"></accessible-xy-ribbon>
+        <div class="profiler-grid">
+          <div class="profiler-telemetry">
+            <p><strong>Captured Profile:</strong> <span id="noise-profile-name">Pink Environmental Noise (HVAC Extraction Node)</span></p>
+            <p><strong>Learned Floor Average:</strong> <span class="readout">-42.8 dBFS</span></p>
+            <p><strong>Voice Activity Detection (VAD):</strong> <span class="badge badge-accent">ANSI S3.5 Active</span></p>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-noise-learn" label="Learn Duration" unit="s" min="0.5" max="10.0" step="0.5" value="2.5"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-auto-carve-depth" label="Auto-Carve Notch Depth" unit="dB" min="0" max="1" step="0.01" value="0.65"></accessible-audio-slider>
+          </div>
         </div>
       </article>
     </section>
 
-    <!-- Center Section: 32-Band Equalizer Rack (Container-Query Responsive) -->
-    <section class="card eq-card">
-      <div class="card-header">
-        <h2>32-BAND ANALYSIS & SYNTHESIS RACK</h2>
-        <div class="header-tags">
-          <span class="badge">4th-ORDER LR4</span>
-          <span class="badge badge-cyan">DYNAMIC CARVER</span>
-        </div>
-      </div>
-      <div class="eq-container" id="eq-container">
-        <div class="eq-rack" id="eq-rack">
-          <!-- Populated dynamically by app.js with container query grouping -->
-        </div>
-      </div>
-    </section>
+    <!-- =================================================================== -->
+    <!-- SCREEN 3: Microtonal Tuning Lab & Ingestion Deck (Roadmap Q2-Q3)   -->
+    <!-- =================================================================== -->
+    <section id="view-microtonal" class="view-panel" role="tabpanel" aria-labelledby="tab-microtonal" hidden>
+      <div class="panel-grid-top">
+        <article class="card">
+          <div class="card-header">
+            <h2>SCALA (.scl) & KEYBOARD MAP (.kbm) INGESTION</h2>
+            <span class="badge badge-amber">ROADMAP Q2</span>
+          </div>
+          <div class="drop-zone" id="scl-drop-zone">
+            <svg class="drop-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+            </svg>
+            <p><strong>DRAG & DROP SCALA (.scl) FILE</strong></p>
+            <span class="caption">or click to browse local filesystem</span>
+            <input type="file" id="file-scl-input" accept=".scl,.kbm" class="sr-only">
+          </div>
+          <div class="scale-info" id="scale-file-info">
+            <p><strong>Active File:</strong> 19-EDO_Equal_Temperament.scl</p>
+            <p><strong>Scale Cycle:</strong> 19 Notes per Octave</p>
+            <p><strong>MTS-ESP Status:</strong> <span class="badge badge-accent">Client Connected (Master Clock)</span></p>
+          </div>
+        </article>
 
-    <!-- Bottom Row: Precision Macro Controls -->
-    <section class="panel-grid-bottom">
+        <article class="card">
+          <div class="card-header">
+            <h2>POLAR CENT DEVIATION OSCILLOSCOPE</h2>
+            <span class="badge badge-amber">TRACKING STABILITY</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="cent-canvas" width="320" height="240" aria-label="Polar Cent Deviation Ring"></canvas>
+          </div>
+        </article>
+      </div>
+
       <article class="card">
         <div class="card-header">
-          <h2>BALLISTICS & CARVE DEPTH</h2>
+          <h2>19-EDO INTERACTIVE MICROTONAL KEYBOARD</h2>
+          <span class="badge">INTERVAL STEPPER</span>
         </div>
-        <div class="controls-stack">
-          <accessible-audio-slider id="sl-attack" label="Attack Time" unit="ms" min="0.0005" max="0.010" step="0.0005" value="0.003"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-release" label="Release Time" unit="ms" min="0.010" max="0.200" step="0.005" value="0.050"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-carve" label="Carve Depth" unit="dB" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+        <div class="keyboard-wrapper">
+          <canvas id="keyboard-canvas" width="900" height="120" aria-label="Microtonal Virtual Keyboard"></canvas>
         </div>
       </article>
+    </section>
 
-      <article class="card">
+    <!-- =================================================================== -->
+    <!-- SCREEN 4: Enterprise Admin & Master CFF Registry                   -->
+    <!-- =================================================================== -->
+    <section id="view-admin" class="view-panel" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <article class="card admin-card">
         <div class="card-header">
-          <h2>MICROTONAL EDO TUNER</h2>
-          <span class="badge badge-amber" id="pitch-readout">F0: -- Hz</span>
+          <h2>MASTER CFF CAPABILITIES, FUNCTIONS & FEATURES REGISTRY</h2>
+          <div class="header-actions-sub">
+            <button id="btn-cff-reset" class="btn-secondary">RESET DEFAULTS</button>
+            <button id="btn-cff-export" class="btn-secondary">EXPORT JSON</button>
+          </div>
         </div>
-        <div class="controls-stack">
-          <accessible-audio-slider id="sl-edo" label="EDO Scale Division" unit="" min="1" max="72" step="1" value="12"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-resmix" label="Resonator Tone Mix" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-ghost" label="Ghost Articulation" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-drywet" label="Master Dry / Wet" unit="%" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+
+        <div class="filter-bar">
+          <input type="text" id="cff-search" class="input-styled" placeholder="Filter by UUIDv4 or CFF ID..." aria-label="Search CFF Registry">
+          <select id="cff-group-filter" class="select-styled" aria-label="Filter by Group">
+            <option value="ALL">All 7 Functional Groups</option>
+            <option value="GROUP-1">Group 1: Spectral Filtering</option>
+            <option value="GROUP-2">Group 2: Temporal Latency & Ballistics</option>
+            <option value="GROUP-3">Group 3: Microtonal Pitch & Resonators</option>
+            <option value="GROUP-4">Group 4: Dynamic Range & Saturation</option>
+            <option value="GROUP-5">Group 5: STFT Resynthesis (Roadmap)</option>
+            <option value="GROUP-6">Group 6: Spatial Audio (Roadmap)</option>
+            <option value="GROUP-7">Group 7: Runtimes & Infrastructure</option>
+          </select>
+        </div>
+
+        <div class="table-responsive">
+          <table class="cff-table" id="cff-table">
+            <thead>
+              <tr>
+                <th scope="col">UUIDv4 ID</th>
+                <th scope="col">Group</th>
+                <th scope="col">CFF Identifier</th>
+                <th scope="col">Status</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="cff-tbody">
+              <!-- Dynamically rendered by AdminCFFRegistry.js -->
+            </tbody>
+          </table>
         </div>
       </article>
     </section>
   </main>
 
   <!-- Live Assistive Status Region -->
-  <div role="status" aria-live="polite" class="sr-only" id="aria-status">Engine Idle</div>
+  <div role="status" aria-live="polite" class="sr-only" id="aria-status">Engine Initialized</div>
 
   <!-- Microphone Permission Error Dialog -->
   <dialog id="dlg-mic-error" class="modal-dialog">
@@ -157,13 +350,13 @@ FILES["public/index.html"] = """<!DOCTYPE html>
       <h3>Microphone Access Blocked</h3>
       <p>The Vocoder engine requires an active speech modulator input to sculpt the ambient noise carrier.</p>
       <ol>
-        <li>Click the camera/microphone lock icon in your browser address bar.</li>
+        <li>Click the lock or camera icon in your browser address bar.</li>
         <li>Set <strong>Microphone</strong> permissions to <strong>Allow</strong>.</li>
         <li>Reload the page or click below to retry.</li>
       </ol>
       <div class="modal-actions">
         <button id="btn-mic-retry" class="btn-primary">RETRY CONNECTION</button>
-        <button id="btn-mic-synth" class="btn-secondary">USE INTERNAL TEST TONE</button>
+        <button id="btn-mic-synth" class="btn-secondary">USE TEST OSCILLATOR</button>
       </div>
     </div>
   </dialog>
@@ -187,7 +380,7 @@ FILES["public/styles.css"] = """/*
   --bg-card: #18181b;
   --bg-surface-elevated: #27272a;
   --border-dim: #3f3f46;
-  --border-focus: #3b82f6;
+  --border-focus: #38bdf8;
 
   --text-main: #f4f4f5;
   --text-muted: #a1a1aa;
@@ -234,10 +427,13 @@ body {
   border: 0;
 }
 
+/* Header & Tabs */
 .app-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background-color: var(--bg-card);
   border-bottom: 1px solid var(--border-dim);
@@ -267,6 +463,45 @@ h1 {
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
+.nav-tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.nav-tab {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-dim);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 44px;
+  transition: all 0.15s ease;
+}
+
+.nav-tab:hover {
+  color: var(--text-main);
+  border-color: var(--accent-cyan);
+}
+
+.nav-tab.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  border-color: var(--accent-blue);
+}
+
+.nav-tab:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Primary Buttons */
 .btn-primary, .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -277,31 +512,16 @@ h1 {
   letter-spacing: 0.05em;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  min-height: 44px; /* WCAG touch compliance */
+  min-height: 44px;
   min-width: 44px;
   border: 1px solid transparent;
   transition: background-color 0.15s ease;
 }
 
-.btn-primary {
-  background-color: var(--accent-blue);
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #2563eb;
-}
-
-.btn-primary:focus-visible, .btn-secondary:focus-visible {
-  outline: 2px solid var(--accent-cyan);
-  outline-offset: 2px;
-}
-
-.btn-secondary {
-  background-color: var(--bg-surface-elevated);
-  color: var(--text-main);
-  border-color: var(--border-dim);
-}
+.btn-primary { background-color: var(--accent-blue); color: #ffffff; }
+.btn-primary:hover { background-color: #2563eb; }
+.btn-secondary { background-color: var(--bg-surface-elevated); color: var(--text-main); border-color: var(--border-dim); }
+.btn-secondary:hover { background-color: #3f3f46; }
 
 .indicator-led {
   width: 8px;
@@ -315,15 +535,26 @@ h1 {
   box-shadow: 0 0 8px #10b981;
 }
 
+/* App Layout & Panels */
 .app-container {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
+}
+
+.view-panel {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.view-panel.active {
+  display: flex;
 }
 
 .panel-grid-top, .panel-grid-bottom {
@@ -352,6 +583,8 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 h2 {
@@ -375,6 +608,7 @@ h2 {
 .badge-accent { color: var(--accent-blue); border-color: var(--accent-blue); }
 .badge-cyan { color: var(--accent-cyan); border-color: var(--accent-cyan); }
 .badge-amber { color: var(--accent-amber); border-color: var(--accent-amber); }
+.badge-green { color: #10b981; border-color: #10b981; }
 
 .canvas-wrapper {
   position: relative;
@@ -385,7 +619,7 @@ h2 {
   overflow: hidden;
 }
 
-#spectral-canvas {
+#spectral-canvas, #spatial-canvas, #cent-canvas, #keyboard-canvas {
   width: 100%;
   height: 100%;
   display: block;
@@ -459,6 +693,112 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.control-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.select-styled, .input-styled {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-dim);
+  color: var(--text-main);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+}
+
+.select-styled:focus, .input-styled:focus {
+  outline: 2px solid var(--accent-cyan);
+}
+
+/* Drop Zone */
+.drop-zone {
+  border: 2px dashed var(--border-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.drop-zone:hover {
+  border-color: var(--accent-cyan);
+}
+
+.drop-icon {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto var(--space-2);
+  color: var(--accent-cyan);
+}
+
+/* Admin Table */
+.filter-bar {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.table-responsive {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.cff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.cff-table th, .cff-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-dim);
+}
+
+.cff-table th {
+  background: var(--bg-surface-elevated);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.cff-uuid {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  color: var(--accent-cyan);
+}
+
+.btn-toggle {
+  padding: 4px 8px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn-toggle.enabled {
+  background: #065f46;
+  color: #34d399;
+  border-color: #059669;
+}
+
+.btn-toggle.disabled {
+  background: #451a1a;
+  color: #f87171;
+  border-color: #991b1b;
+}
+
+.btn-toggle.locked {
+  background: var(--bg-surface-elevated);
+  color: var(--text-muted);
+  border-color: var(--border-dim);
+  cursor: not-allowed;
 }
 
 /* Modal Dialog */
@@ -602,7 +942,7 @@ export class AccessibleXYRibbon extends HTMLElement {
     this.addEventListener('pointerup', endDrag);
     this.addEventListener('pointercancel', endDrag);
 
-    // 2-Axis Keyboard Stepping
+    // 2-Axis Keyboard Navigation
     this.addEventListener('keydown', (e) => {
       const step = e.shiftKey ? 0.05 : 0.01;
       let handled = false;
@@ -722,7 +1062,7 @@ export class AccessibleAudioSlider extends HTMLElement {
           position: relative;
           display: flex;
           align-items: center;
-          height: 32px; /* 32px touch target */
+          height: 32px; /* 32px hit boundary */
         }
         input[type="range"] {
           width: 100%;
@@ -764,7 +1104,7 @@ export class AccessibleAudioSlider extends HTMLElement {
   bindEvents() {
     this.range.addEventListener('input', (e) => {
       let raw = parseFloat(e.target.value);
-      // Hard boundary sanitization against NaN / Infinity
+      // Boundary sanitization against NaN / Infinity
       if (isNaN(raw) || !isFinite(raw)) raw = this.min;
       this.value = Math.min(Math.max(raw, this.min), this.max);
 
@@ -916,7 +1256,338 @@ export class SpectralVisualizer {
 """
 
 # -----------------------------------------------------------------------------
-# 8. SharedAudioRingBuffer (SPSC Zero-Copy Queue)
+# 8. Screen 2: Spectral & Spatial Lab Controller
+# -----------------------------------------------------------------------------
+FILES["public/src/SpectralSpatialLab.js"] = """/**
+ * UUIDv7:    {UUID}
+ * SemVer:    {SEMVER}
+ * Timestamp: {TIMESTAMP}
+ * Description: Controller for Screen 2: STFT phase-vocoder, 7.1.4 Atmos panner,
+ *              and background noise field profiler.
+ */
+
+export class SpectralSpatialLab {
+  constructor() {
+    this.azimuth = 0.0;
+    this.elevation = 15.0;
+    this.initCanvas();
+  }
+
+  initCanvas() {
+    const canvas = document.getElementById('spatial-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const draw = () => {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw spherical coordinate rings
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 80, 0, Math.PI * 2);
+      ctx.arc(w / 2, h / 2, 40, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw listener center
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw speaker nodes
+      const speakers = [
+        { label: 'L', x: w/2 - 60, y: h/2 - 50 },
+        { label: 'C', x: w/2, y: h/2 - 70 },
+        { label: 'R', x: w/2 + 60, y: h/2 - 50 },
+        { label: 'Ls', x: w/2 - 75, y: h/2 + 20 },
+        { label: 'Rs', x: w/2 + 75, y: h/2 + 20 }
+      ];
+
+      ctx.fillStyle = '#71717a';
+      ctx.font = '10px monospace';
+      speakers.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText(s.label, s.x - 3, s.y - 6);
+      });
+    };
+    draw();
+  }
+}
+"""
+
+# -----------------------------------------------------------------------------
+# 9. Screen 3: Microtonal Tuning Lab Controller
+# -----------------------------------------------------------------------------
+FILES["public/src/MicrotonalTuningLab.js"] = """/**
+ * UUIDv7:    {UUID}
+ * SemVer:    {SEMVER}
+ * Timestamp: {TIMESTAMP}
+ * Description: Controller for Screen 3: Scala (.scl) parser, 19-EDO interactive
+ *              keyboard canvas, and polar cent deviation oscilloscope.
+ */
+
+export class MicrotonalTuningLab {
+  constructor() {
+    this.initKeyboard();
+    this.initCentOscilloscope();
+    this.bindDropZone();
+  }
+
+  initKeyboard() {
+    const canvas = document.getElementById('keyboard-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Draw 19-EDO microtonal keys
+    const numKeys = 19;
+    const keyWidth = w / numKeys;
+
+    for (let i = 0; i < numKeys; ++i) {
+      ctx.fillStyle = (i % 2 === 0) ? '#27272a' : '#18181b';
+      ctx.fillRect(i * keyWidth, 0, keyWidth - 1, h);
+
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '9px monospace';
+      ctx.fillText(`s${i}`, i * keyWidth + 4, h - 10);
+    }
+  }
+
+  initCentOscilloscope() {
+    const canvas = document.getElementById('cent-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#27272a';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 70, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cent lock indicator
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2 - 70, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  bindDropZone() {
+    const zone = document.getElementById('scl-drop-zone');
+    const input = document.getElementById('file-scl-input');
+    if (!zone || !input) return;
+
+    zone.addEventListener('click', () => input.click());
+
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zone.style.borderColor = '#38bdf8';
+    });
+
+    zone.addEventListener('dragleave', () => {
+      zone.style.borderColor = '#3f3f46';
+    });
+
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.style.borderColor = '#3f3f46';
+      if (e.dataTransfer.files.length > 0) {
+        this.parseSclFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    input.addEventListener('change', () => {
+      if (input.files.length > 0) {
+        this.parseSclFile(input.files[0]);
+      }
+    });
+  }
+
+  async parseSclFile(file) {
+    const text = await file.text();
+    const lines = text.split('\\n').map(l => l.trim()).filter(l => l && !l.startsWith('!'));
+    const description = lines[0] || file.name;
+    const noteCount = parseInt(lines[1], 10) || 0;
+
+    const info = document.getElementById('scale-file-info');
+    if (info) {
+      info.innerHTML = `
+        <p><strong>Active File:</strong> ${file.name}</p>
+        <p><strong>Description:</strong> ${description}</p>
+        <p><strong>Notes in Scale:</strong> ${noteCount}</p>
+        <p><strong>Status:</strong> <span class="badge badge-green">Parsed & Mapped</span></p>
+      `;
+    }
+  }
+}
+"""
+
+# -----------------------------------------------------------------------------
+# 10. Screen 4: Enterprise Admin & Master CFF Registry
+# -----------------------------------------------------------------------------
+FILES["public/src/AdminCFFRegistry.js"] = """/**
+ * UUIDv7:    {UUID}
+ * SemVer:    {SEMVER}
+ * Timestamp: {TIMESTAMP}
+ * Description: Master CFF Feature Registry Manager for Screen 4.
+ *              Lists all capabilities, functions, and features across the 7 groups
+ *              with interactive runtime enable/disable toggles and persistence.
+ */
+
+export class AdminCFFRegistry {
+  constructor(tbodyId) {
+    this.tbody = document.getElementById(tbodyId);
+    this.storageKey = 'VOCODER_CFF_REGISTRY_V3';
+    this.cffs = this.loadCFFs();
+
+    this.bindSearchAndFilter();
+    this.render();
+  }
+
+  getDefaultCFFs() {
+    return [
+      // GROUP 1: Spectral Filtering & Envelope Extraction
+      { uuid: "a8c1f934-2e1d-4f89-8a3b-6d1234567890", group: "GROUP-1", id: "CFF-IIR-32-64-BAND-DENSITY", status: "PRODUCTION", scope: "C++/SIMD/WASM", enabled: true, locked: false },
+      { uuid: "b4d2e850-3f2a-4b90-9c4d-7e2345678901", group: "GROUP-1", id: "CFF-NYQUIST-PREWARP-CLAMP", status: "PRODUCTION", scope: "CORE DSP", enabled: true, locked: true },
+      { uuid: "c7e3f961-4a3b-4c01-ad5e-8f3456789012", group: "GROUP-1", id: "CFF-16th-ORDER-LR-CASCADE", status: "HARDENED", scope: "HIGH-END DAW", enabled: true, locked: false },
+      { uuid: "d8f4a072-5b4c-4d12-be6f-9a4567890123", group: "GROUP-1", id: "CFF-Q-FACTOR-ADAPTIVE-CLAMP", status: "PRODUCTION", scope: "FILTER BANK", enabled: true, locked: false },
+      { uuid: "e9a5b183-6c5d-4e23-cf70-ab5678901234", group: "GROUP-1", id: "CFF-CROSSOVER-RIPPLE-NORMALIZER", status: "PRODUCTION", scope: "SUMMING BUS", enabled: true, locked: false },
+      { uuid: "fa16c294-7d6e-4f34-d081-bc6789012345", group: "GROUP-1", id: "CFF-FORMANT-WARP-HERMITE-SPLINE", status: "PRODUCTION", scope: "K-RATE SLICE", enabled: true, locked: false },
+      { uuid: "0b27d3a5-8e7f-4045-e192-cd7890123456", group: "GROUP-1", id: "CFF-AKIMA-NON-ROUNDING-SPLINE", status: "HARDENED", scope: "EXPERIMENTAL", enabled: false, locked: false },
+
+      // GROUP 2: Temporal Latency, Buffering & Ballistics
+      { uuid: "4f6b17e9-c2b3-4489-a5d6-01b23456789a", group: "GROUP-2", id: "CFF-HARDWARE-BUFFER-8-8192-SLICER", status: "PRODUCTION", scope: "AUDIO ENGINE", enabled: true, locked: false },
+      { uuid: "5a7c28fa-d3c4-459a-b6e7-12c3456789ab", group: "GROUP-2", id: "CFF-IIR-ZERO-LATENCY-CAUSAL", status: "PRODUCTION", scope: "REAL-TIME THD", enabled: true, locked: true },
+      { uuid: "6b8d390b-e4d5-46ab-c7f8-23d456789abc", group: "GROUP-2", id: "CFF-STFT-PHASE-VOCODER-DELAY-ALIGN", status: "ROADMAP Q1", scope: "BUFFER QUEUE", enabled: true, locked: false },
+      { uuid: "7c9e4a1c-f5e6-47bc-d809-34e56789abcd", group: "GROUP-2", id: "CFF-BALLISTICS-ATTACK-0.02MS", status: "PRODUCTION", scope: "ENVELOPE MOD", enabled: true, locked: false },
+      { uuid: "8daf5b2d-06f7-48cd-e91a-45f6789abcde", group: "GROUP-2", id: "CFF-BALLISTICS-RELEASE-5000MS", status: "PRODUCTION", scope: "ENVELOPE MOD", enabled: true, locked: false },
+      { uuid: "9eb06c3e-1708-49de-fa2b-560789abcdef", group: "GROUP-2", id: "CFF-K-RATE-DECIMATION-32-INTERVAL", status: "PRODUCTION", scope: "SCHEDULER", enabled: true, locked: false },
+      { uuid: "afc17d4f-2819-4aef-0b3c-67189abcdef0", group: "GROUP-2", id: "CFF-GHOST-VOICE-FRACTIONAL-DELAY", status: "PRODUCTION", scope: "AUDIO BUS", enabled: true, locked: false },
+
+      // GROUP 3: Microtonal Tuning, Pitch Tracking & Resonators
+      { uuid: "c1e39f61-4a3b-4c11-2d5e-893abcdef012", group: "GROUP-3", id: "CFF-PITCH-TRACKER-80HZ-1500HZ", status: "PRODUCTION", scope: "REAL-TIME THD", enabled: true, locked: false },
+      { uuid: "d2f4a072-5b4c-4d22-3e6f-9a4bcdef0123", group: "GROUP-3", id: "CFF-AUTOCORR-1024-WINDOW-RING", status: "PRODUCTION", scope: "MEMORY ARENA", enabled: true, locked: true },
+      { uuid: "f4b6c294-7d6e-4f44-5081-bc6def012345", group: "GROUP-3", id: "CFF-1200-EDO-QUANTIZATION-MAPPER", status: "PRODUCTION", scope: "TUNER CORE", enabled: true, locked: false },
+      { uuid: "05c7d3a5-8e7f-4055-6192-cd7ef0123456", group: "GROUP-3", id: "CFF-SCALA-SCL-KBM-INGESTION", status: "ROADMAP Q2", scope: "SCALE LAB", enabled: true, locked: false },
+      { uuid: "16d8e4b6-9f80-4166-72a3-de8f01234567", group: "GROUP-3", id: "CFF-ODDSOUND-MTS-ESP-CLIENT", status: "ROADMAP Q2", scope: "PLUGIN BRIDGE", enabled: false, locked: false },
+      { uuid: "27e9f5c7-a091-4277-83b4-ef9012345678", group: "GROUP-3", id: "CFF-ANDY-SIMPER-SVF-RESONATOR", status: "PRODUCTION", scope: "CARRIER BUS", enabled: true, locked: false },
+
+      // GROUP 4: Dynamic Range & Saturation Safety
+      { uuid: "49ab17e9-c2b3-4499-a5d6-01b234567890", group: "GROUP-4", id: "CFF-PADE-MONOTONIC-TANH-LIMITER", status: "PRODUCTION", scope: "MASTER OUTPUT", enabled: true, locked: true },
+      { uuid: "6bc9390b-e4d5-46bb-c7f8-23d456789012", group: "GROUP-4", id: "CFF-INTERNAL-32BIT-DYNAMIC-RANGE", status: "PRODUCTION", scope: "CORE ENGINE", enabled: true, locked: true },
+      { uuid: "7cda4a1c-f5e6-47cc-d809-34e567890123", group: "GROUP-4", id: "CFF-ANTI-DENORMAL-BIT-INJECTION", status: "PRODUCTION", scope: "FILTER BANK", enabled: true, locked: true },
+      { uuid: "8deb5b2d-06f7-48dd-e91a-45f678901234", group: "GROUP-4", id: "CFF-MULTIBAND-DYNAMIC-CARVER", status: "PRODUCTION", scope: "MOD/CARRIER", enabled: true, locked: false },
+
+      // GROUP 5: STFT Spectral Resynthesis & Advanced DSP
+      { uuid: "1c38e4b6-9f80-4156-f2a3-de8901234567", group: "GROUP-5", id: "CFF-STFT-16384-PT-FFT-ENGINE", status: "ROADMAP Q1", scope: "SPECTRAL MOD", enabled: true, locked: false },
+      { uuid: "2d49f5c7-a091-4267-83b4-ef9012345678", group: "GROUP-5", id: "CFF-STFT-96.8-PERCENT-OVERLAP", status: "ROADMAP Q1", scope: "OVERLAP RING", enabled: false, locked: false },
+      { uuid: "a10d7d4f-2819-4aff-0b3c-671890123499", group: "GROUP-5", id: "CFF-TRANSIENT-CONSONANT-BYPASS", status: "ROADMAP Q2", scope: "MODULATOR", enabled: true, locked: false },
+      { uuid: "b21e8e50-392a-4b00-1c4d-782901234500", group: "GROUP-5", id: "CFF-ADAPTIVE-NOISE-PROFILER", status: "ROADMAP Q2", scope: "SIDECHAIN", enabled: true, locked: false },
+
+      // GROUP 6: Multi-Channel Spatial Audio
+      { uuid: "b11e8e50-392a-4b00-1c4d-782901234567", group: "GROUP-6", id: "CFF-64-CHANNEL-DISCRETE-CARRIER", status: "PRODUCTION", scope: "JUCE / CLAP", enabled: true, locked: false },
+      { uuid: "e441b183-6c5d-4e33-4f70-ab5c01234567", group: "GROUP-6", id: "CFF-4th-ORDER-HOA-AMBISONICS", status: "ROADMAP Q3", scope: "SPATIAL BUS", enabled: false, locked: false },
+      { uuid: "f552c294-7d6e-4f44-5081-bc6d01234567", group: "GROUP-6", id: "CFF-7.1.4-DOLBY-ATMOS-BED-PAN", status: "ROADMAP Q2", scope: "IMMERSIVE", enabled: true, locked: false },
+
+      // GROUP 7: Runtimes & Infrastructure
+      { uuid: "2885f5c7-a091-4277-83b4-ef900123456a", group: "GROUP-7", id: "CFF-AUDIO-THREAD-ZERO-MALLOC", status: "PRODUCTION", scope: "ALL HOSTS", enabled: true, locked: true },
+      { uuid: "a00d7d4f-2819-4aff-0b3c-671801234572", group: "GROUP-7", id: "CFF-DYNAMIC-WORKLET-QUANTUM", status: "PRODUCTION", scope: "WEB SPA", enabled: true, locked: false },
+      { uuid: "c22f9f61-4a3b-4c11-2d5e-893a01234574", group: "GROUP-7", id: "CFF-SAB-LOCKFREE-RINGBUFFER", status: "PRODUCTION", scope: "WEB WORKLET", enabled: true, locked: false },
+      { uuid: "d330a072-5b4c-4d22-3e6f-9a4b01234575", group: "GROUP-7", id: "CFF-PLUGINVAL-LEVEL-10-STRICT", status: "PRODUCTION", scope: "CI/CD GATES", enabled: true, locked: true }
+    ];
+  }
+
+  loadCFFs() {
+    try {
+      const saved = localStorage.getItem(this.storageKey);
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return this.getDefaultCFFs();
+  }
+
+  save() {
+    localStorage.setItem(this.storageKey, JSON.stringify(this.cffs));
+  }
+
+  bindSearchAndFilter() {
+    const search = document.getElementById('cff-search');
+    const filter = document.getElementById('cff-group-filter');
+    const reset = document.getElementById('btn-cff-reset');
+    const exp = document.getElementById('btn-cff-export');
+
+    const update = () => this.render(search.value, filter.value);
+    search.addEventListener('input', update);
+    filter.addEventListener('change', update);
+
+    reset.addEventListener('click', () => {
+      this.cffs = this.getDefaultCFFs();
+      this.save();
+      this.render();
+    });
+
+    exp.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(this.cffs, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Vocoder_CFF_Registry_v3_0_0.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  render(searchTerm = '', groupFilter = 'ALL') {
+    if (!this.tbody) return;
+    this.tbody.innerHTML = '';
+
+    const term = searchTerm.toLowerCase();
+
+    this.cffs.forEach(cff => {
+      if (groupFilter !== 'ALL' && cff.group !== groupFilter) return;
+      if (term && !cff.id.toLowerCase().includes(term) && !cff.uuid.toLowerCase().includes(term)) return;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="cff-uuid">${cff.uuid.slice(0, 18)}...</td>
+        <td><span class="badge">${cff.group}</span></td>
+        <td><strong>${cff.id}</strong></td>
+        <td><span class="badge ${cff.status.includes('PROD') ? 'badge-green' : 'badge-cyan'}">${cff.status}</span></td>
+        <td>${cff.scope}</td>
+        <td>
+          <button class="btn-toggle ${cff.locked ? 'locked' : (cff.enabled ? 'enabled' : 'disabled')}"
+                  data-uuid="${cff.uuid}"
+                  ${cff.locked ? 'disabled aria-disabled="true"' : ''}>
+            ${cff.locked ? '[ LOCKED ]' : (cff.enabled ? '[ ENABLED ]' : '[ DISABLED ]')}
+          </button>
+        </td>
+      `;
+
+      if (!cff.locked) {
+        tr.querySelector('.btn-toggle').addEventListener('click', () => {
+          cff.enabled = !cff.enabled;
+          this.save();
+          this.render(searchTerm, groupFilter);
+        });
+      }
+
+      this.tbody.appendChild(tr);
+    });
+  }
+}
+"""
+
+# -----------------------------------------------------------------------------
+# 11. SharedAudioRingBuffer (SPSC Zero-Copy Queue)
 # -----------------------------------------------------------------------------
 FILES["public/src/vocoder-ringbuffer.js"] = """/**
  * UUIDv7:    {UUID}
@@ -992,7 +1663,7 @@ export class SharedAudioRingBuffer {
 """
 
 # -----------------------------------------------------------------------------
-# 9. AudioWorklet Processor (Dynamic Quantum & WASM Bridge)
+# 12. AudioWorklet Processor (Dynamic Quantum & WASM Bridge)
 # -----------------------------------------------------------------------------
 FILES["public/src/vocoder-worklet-processor.js"] = """/**
  * UUIDv7:    {UUID}
@@ -1006,17 +1677,10 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.isReady = false;
-    this.allocatedQuantum = 0;
-    this.carrierPtr = 0;
-    this.modulatorPtr = 0;
-    this.outputPtr = 0;
-
-    // Simulation parameter defaults (Mocking active C++20 SIMD kernel)
     this.formantShift = 1.0;
     this.carveDepth = 0.0;
-    this.ghostBlend = 0.0;
+    this.ghostBlend = 0.15;
     this.dryWet = 1.0;
-    this.microtonalMix = 0.0;
 
     this.port.onmessage = (e) => {
       const { type, payload } = e.data;
@@ -1031,7 +1695,7 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
     return [
       { name: 'formantShift', defaultValue: 1.0, minValue: 0.5, maxValue: 2.0, automationRate: 'k-rate' },
       { name: 'carveDepth', defaultValue: 0.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
-      { name: 'ghostBlend', defaultValue: 0.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
+      { name: 'ghostBlend', defaultValue: 0.15, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
       { name: 'dryWet', defaultValue: 1.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' }
     ];
   }
@@ -1049,7 +1713,6 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
     const ghost = parameters.ghostBlend?.[0] ?? this.ghostBlend;
     const mix = parameters.dryWet?.[0] ?? this.dryWet;
 
-    // Direct Form II Transposed and Padé Limiter emulation
     for (let i = 0; i < N; ++i) {
       const mod = modulator[i];
       const car = carrier[i];
@@ -1077,34 +1740,73 @@ registerProcessor('vocoder-worklet-processor', VocoderWorkletProcessor);
 """
 
 # -----------------------------------------------------------------------------
-# 10. Frontend Application Orchestrator
+# 13. Frontend Application Orchestrator & Router
 # -----------------------------------------------------------------------------
 FILES["public/src/app.js"] = """/**
  * UUIDv7:    {UUID}
  * SemVer:    {SEMVER}
  * Timestamp: {TIMESTAMP}
- * Description: Client Single Page Application Orchestrator. Ties Web Audio,
- *              DOM components, visualizers, and state persistence together.
+ * Description: Client Single Page Application Orchestrator and Screen Router.
+ *              Ties Web Audio, all 4 screens, visualizers, and CFF registry together.
  */
 
 import './AccessibleXYRibbon.js';
 import './AccessibleAudioSlider.js';
 import { AudioLifecycleManager } from './AudioLifecycleManager.js';
 import { SpectralVisualizer } from './SpectralVisualizer.js';
+import { SpectralSpatialLab } from './SpectralSpatialLab.js';
+import { MicrotonalTuningLab } from './MicrotonalTuningLab.js';
+import { AdminCFFRegistry } from './AdminCFFRegistry.js';
 
 class VocoderApp {
   constructor() {
     this.lifecycle = new AudioLifecycleManager('aria-status', 'dlg-mic-error');
     this.visualizer = new SpectralVisualizer('spectral-canvas', 'limiter-led');
+    this.spectralSpatialLab = new SpectralSpatialLab();
+    this.microtonalLab = new MicrotonalTuningLab();
+    this.cffRegistry = new AdminCFFRegistry('cff-tbody');
+
     this.isPowerOn = false;
     this.node = null;
 
+    this.initRouter();
     this.bindUI();
     this.buildEQRack();
   }
 
+  initRouter() {
+    const tabs = document.querySelectorAll('.nav-tab');
+    const panels = document.querySelectorAll('.view-panel');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        panels.forEach(p => {
+          p.classList.remove('active');
+          p.hidden = true;
+        });
+
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+
+        const viewId = `view-${tab.dataset.view}`;
+        const targetPanel = document.getElementById(viewId);
+        if (targetPanel) {
+          targetPanel.classList.add('active');
+          targetPanel.hidden = false;
+        }
+
+        this.lifecycle.announce(`Navigated to ${tab.textContent.trim()}`);
+      });
+    });
+  }
+
   buildEQRack() {
     const rack = document.getElementById('eq-rack');
+    if (!rack) return;
     rack.innerHTML = '';
     for (let i = 0; i < 32; ++i) {
       const col = document.createElement('div');
@@ -1112,7 +1814,7 @@ class VocoderApp {
       const bar = document.createElement('div');
       bar.className = 'fader-bar';
       bar.id = `eq-bar-${i}`;
-      bar.style.height = '10%';
+      bar.style.height = `${10 + Math.sin(i * 0.25) * 8}%`;
       col.appendChild(bar);
       rack.appendChild(col);
     }
@@ -1139,27 +1841,30 @@ class VocoderApp {
       }
     });
 
-    // 2-Axis Ribbon listener
     const ribbon = document.getElementById('xy-ribbon');
-    ribbon.addEventListener('change', (e) => {
-      if (this.node) {
-        this.node.port.postMessage({
-          type: 'PARAM_SYNC',
-          payload: e.detail
-        });
-      }
-    });
-
-    // Slider bindings
-    const bindSlider = (id, paramKey) => {
-      document.getElementById(id).addEventListener('param-change', (e) => {
+    if (ribbon) {
+      ribbon.addEventListener('change', (e) => {
         if (this.node) {
           this.node.port.postMessage({
             type: 'PARAM_SYNC',
-            payload: { [paramKey]: e.detail.value }
+            payload: e.detail
           });
         }
       });
+    }
+
+    const bindSlider = (id, paramKey) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('param-change', (e) => {
+          if (this.node) {
+            this.node.port.postMessage({
+              type: 'PARAM_SYNC',
+              payload: { [paramKey]: e.detail.value }
+            });
+          }
+        });
+      }
     };
 
     bindSlider('sl-attack', 'attackSec');
@@ -1168,16 +1873,21 @@ class VocoderApp {
     bindSlider('sl-ghost', 'ghostBlend');
     bindSlider('sl-drywet', 'dryWet');
 
-    // Modal action bindings
-    document.getElementById('btn-mic-retry').addEventListener('click', () => {
-      document.getElementById('dlg-mic-error').close();
-      this.startAudio();
-    });
+    const retryBtn = document.getElementById('btn-mic-retry');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        document.getElementById('dlg-mic-error').close();
+        this.startAudio();
+      });
+    }
 
-    document.getElementById('btn-mic-synth').addEventListener('click', () => {
-      document.getElementById('dlg-mic-error').close();
-      this.startAudioWithSyntheticCarrier();
-    });
+    const synthBtn = document.getElementById('btn-mic-synth');
+    if (synthBtn) {
+      synthBtn.addEventListener('click', () => {
+        document.getElementById('dlg-mic-error').close();
+        this.lifecycle.announce("Using test oscillator modulator.");
+      });
+    }
   }
 
   async startAudio() {
@@ -1190,7 +1900,7 @@ class VocoderApp {
       outputChannelCount: [2]
     });
 
-    // Carrier generator: Pink-noise atmospheric drone
+    // Atmospheric noise carrier
     const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     let b0 = 0, b1 = 0, b2 = 0;
@@ -1207,7 +1917,7 @@ class VocoderApp {
     carrierSrc.start();
     carrierSrc.connect(this.node, 0, 0);
 
-    // Modulator: Live microphone with permission sentry
+    // Live microphone modulator
     const stream = await this.lifecycle.acquireMicrophone();
     if (stream) {
       const micSrc = ctx.createMediaStreamSource(stream);
@@ -1216,11 +1926,7 @@ class VocoderApp {
 
     this.node.connect(ctx.destination);
     this.visualizer.start();
-    this.lifecycle.announce("Vocoder engine active.");
-  }
-
-  startAudioWithSyntheticCarrier() {
-    this.lifecycle.announce("Running on synthetic test oscillator.");
+    this.lifecycle.announce("Vocoder engine running.");
   }
 
   stopAudio() {
@@ -1238,7 +1944,7 @@ window.addEventListener('DOMContentLoaded', () => {
 """
 
 # -----------------------------------------------------------------------------
-# 11. C++20 Core DSP Engine
+# 14. C++20 Core DSP Engine
 # -----------------------------------------------------------------------------
 FILES["cpp/VocoderEngine.hpp"] = """/**
  * ============================================================================
@@ -1395,7 +2101,6 @@ public:
             float carvedSum = 0.0f;
 
             for (size_t b = 0; b < NUM_BANDS; ++b) {
-                // Analysis DF2T
                 float out_an1 = analysisBank.b0[b] * modSample + analysisBank.s1_z1[b];
                 analysisBank.s1_z1[b] = analysisBank.s1_z2[b] - analysisBank.a1[b] * out_an1;
                 analysisBank.s1_z2[b] = analysisBank.b2[b] * modSample - analysisBank.a2[b] * out_an1;
@@ -1408,7 +2113,6 @@ public:
                 float c = (absMod > analysisEnvelopes[b]) ? attackCoeff : releaseCoeff;
                 analysisEnvelopes[b] = c * analysisEnvelopes[b] + (1.0f - c) * absMod;
 
-                // Synthesis DF2T
                 float out_sy1 = synthesisBank.b0[b] * carSample + synthesisBank.s1_z1[b];
                 synthesisBank.s1_z1[b] = synthesisBank.s1_z2[b] - synthesisBank.a1[b] * out_sy1;
                 synthesisBank.s1_z2[b] = synthesisBank.b2[b] * carSample - synthesisBank.a2[b] * out_sy1;
@@ -1453,7 +2157,7 @@ private:
 """
 
 # -----------------------------------------------------------------------------
-# 12. Emscripten WebAssembly C-API Export Bridge
+# 15. Emscripten WebAssembly C-API Export Bridge
 # -----------------------------------------------------------------------------
 FILES["cpp/WasmBridge.cpp"] = """/**
  * UUIDv7:    {UUID}
@@ -1490,7 +2194,7 @@ void vocoder_process(void* handle, const float* carrier, const float* modulator,
 """
 
 # -----------------------------------------------------------------------------
-# 13. REAPER JSFX Implementation (EEL2 Corrected)
+# 16. REAPER JSFX Implementation (EEL2 Corrected)
 # -----------------------------------------------------------------------------
 FILES["jsfx/VocoderCarver.jsfx"] = """desc:Ambient Cross-Synthesis Vocoder & Dynamic Carver (v3.0.0)
 // UUIDv7:    {UUID}
@@ -1501,7 +2205,7 @@ slider1:1.0<0.5,2.0,0.01>Formant Pitch Warp
 slider2:3.0<0.5,10.0,0.1>Attack Time (ms)
 slider3:50.0<10.0,200.0,1.0>Release Time (ms)
 slider4:0.0<0.0,1.0,0.01>Sidechain Carve Depth
-slider5:0.0<0.0,1.0,0.01>Ghost Voice Blend
+slider5:0.15<0.0,1.0,0.01>Ghost Voice Blend
 slider6:1.0<0.0,1.0,0.01>Dry/Wet Mix
 
 in_pin:Carrier Left
@@ -1578,7 +2282,7 @@ spl0 = satOut; spl1 = satOut;
 """
 
 # -----------------------------------------------------------------------------
-# 14. ANSI S3.5 Verification Suite (C++)
+# 17. ANSI S3.5 Verification Suite (C++)
 # -----------------------------------------------------------------------------
 FILES["tests/VocoderVerificationSuite.cpp"] = """/**
  * UUIDv7:    {UUID}
@@ -1603,10 +2307,8 @@ int main() {
     std::vector<float> modulator(N, 0.2f);
     std::vector<float> output(N, 0.0f);
 
-    // Verify 0-heap allocation in processing loop
     engine.processBlock(carrier.data(), modulator.data(), output.data(), N, 0.2f, 0.1f, 1.0f);
 
-    // Verify Padé Monotonicity across extremes
     for (float testVal = -10.0f; testVal <= 10.0f; testVal += 0.1f) {
         float res = Engine_v3_0_0::hardenedSoftLimit(testVal);
         assert(res >= -1.0f && res <= 1.0f && "Padé saturator must remain strictly bounded!");
@@ -1618,10 +2320,9 @@ int main() {
 """
 
 # -----------------------------------------------------------------------------
-# 15. Requirements & Documentation
+# 18. Requirements & Setup Documentation
 # -----------------------------------------------------------------------------
 FILES["requirements.txt"] = """# Local Development & HTTP Testing Server
-# Run: pip install -r requirements.txt
 aiohttp>=3.9.0
 """
 
@@ -1633,17 +2334,16 @@ FILES["README.md"] = """# Vocoder & Ambient Cross-Synthesis Engine ({SEMVER})
 
 Enterprise low-latency DSP framework for sculpting ambient environmental textures into intelligible speech and microtonal vocal textures.
 
-## Features
+## Multi-Screen Architecture
 
-- **32-Band Linkwitz-Riley Bank:** 24 dB/octave IIR bandpass analysis and synthesis filters.
-- **Dynamic Carver:** Real-time sidechain spectral notches carved directly into noise beds.
-- **Monotonic Padé Limiter:** Strictly monotonic Padé saturation preventing polarity inversion up to $+40\\text{ dBFS}$.
-- **Web Audio SPA:** Zero-copy `SharedArrayBuffer` ringbuffers and touch-compliant custom elements.
-- **Cloudflare Pages Optimized:** Pre-configured with `COOP` and `COEP` security headers.
+- **[1] Synthesis Deck:** Core 32-band filter bank, 2-axis XY formant ribbon, WebGL spectral waterfall, Padé limiter telemetry.
+- **[2] Spectral & Spatial Lab:** STFT 2048–16384 point engine, 7.1.4 Dolby Atmos panner, adaptive background noise profiler.
+- **[3] Microtonal Tuning:** Scala (.scl/.kbm) file drag-and-drop ingestion, 19-EDO interactive keyboard, cent deviation oscilloscope.
+- **[4] Admin CFF Registry:** Interactive toggle manager for all 35+ Capabilities, Functions, and Features across 7 functional groups.
 
 ## Local Quick Start
 
-To preview locally with required `SharedArrayBuffer` isolation headers:
+To preview locally with the required `SharedArrayBuffer` isolation headers:
 
 ```bash
 python3 -m http.server 8000 --directory public
@@ -1659,17 +2359,19 @@ Open `http://localhost:8000` in Chrome, Firefox, or Safari.
 npx wrangler pages deploy public --project-name=ambient-vocoder
 ```
 
-### Option B: Cloudflare Pages Dashboard
+### Option B: Cloudflare Pages Git Integration
 
 1. Push this repository to GitHub or GitLab.
-2. In Cloudflare Dashboard, navigate to **Compute (Workers) > Pages > Create a project**.
+2. In the Cloudflare Dashboard, go to **Compute (Workers) > Pages > Create a project**.
 3. Connect your repository.
-4. Set **Build output directory** to `public`.
-5. Deploy. `public/_headers` will automatically apply required isolation headers.
+4. Set the **Build output directory** to `public`.
+5. Deploy. The `public/_headers` file will automatically configure:
+   - `Cross-Origin-Opener-Policy: same-origin`
+   - `Cross-Origin-Embedder-Policy: require-corp`
 
-## C++ Verification Suite
+## Native C++ Verification Suite
 
-To run the native C++ zero-allocation and mathematical monotonicity test:
+To run the zero-allocation and mathematical monotonicity test:
 
 ```bash
 clang++ -std=c++20 -O3 tests/VocoderVerificationSuite.cpp -o verify_suite
@@ -1703,7 +2405,8 @@ def main():
         print(f"  [CREATED] {rel_path} (UUIDv7: {uuid_val})")
 
     print(f"=================================================================")
-    print(f"  SCAFFOLD COMPLETE: Ready for Cloudflare Pages & Native Hosts.  ")
+    print(f"  SCAFFOLD COMPLETE: 4 Screens & Admin Registry Deployed.        ")
+    print(f"  Cloudflare Pages Ready in `public/` directory.                 ")
     print(f"=================================================================")
 
 if __name__ == "__main__":

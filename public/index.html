@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!--
-  UUIDv7:    01a2b2cb-568b-7941-b3c2-9a6373d385ea
+  UUIDv7:    01a2bbbd-9347-76d3-85d3-dad51b1edaa4
   SemVer:    v3.0.0
-  Timestamp: 2026-12-26T14:40:00Z
+  Timestamp: 2026-12-28T08:21:33Z
 -->
 <html lang="en">
 <head>
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Global Shell Navigation -->
   <header class="app-header">
     <div class="header-brand">
       <svg class="brand-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -24,6 +25,23 @@
         <span class="version-tag">v3.0.0</span>
       </div>
     </div>
+
+    <!-- Master Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Engine Views">
+      <button class="nav-tab active" data-view="synthesis" id="tab-synthesis" aria-controls="view-synthesis" aria-selected="true">
+        [1] SYNTHESIS DECK
+      </button>
+      <button class="nav-tab" data-view="spectral-spatial" id="tab-spectral" aria-controls="view-spectral" aria-selected="false">
+        [2] SPECTRAL & SPATIAL LAB
+      </button>
+      <button class="nav-tab" data-view="microtonal" id="tab-microtonal" aria-controls="view-microtonal" aria-selected="false">
+        [3] MICROTONAL TUNING
+      </button>
+      <button class="nav-tab" data-view="admin" id="tab-admin" aria-controls="view-admin" aria-selected="false">
+        [4] ADMIN CFF REGISTRY
+      </button>
+    </nav>
+
     <div class="header-actions">
       <button id="btn-power" class="btn-primary" aria-pressed="false" aria-label="Toggle Audio Engine">
         <span class="indicator-led" aria-hidden="true"></span>
@@ -33,76 +51,251 @@
   </header>
 
   <main class="app-container">
-    <!-- Top Row: Interactive 2D Ribbon & 3D Visualizer -->
-    <section class="panel-grid-top">
-      <article class="card visualizer-card">
+    <!-- =================================================================== -->
+    <!-- SCREEN 1: Primary Performance & Real-Time Synthesis Deck           -->
+    <!-- =================================================================== -->
+    <section id="view-synthesis" class="view-panel active" role="tabpanel" aria-labelledby="tab-synthesis">
+      <div class="panel-grid-top">
+        <article class="card visualizer-card">
+          <div class="card-header">
+            <h2>SPECTRAL WATERFALL & METERING</h2>
+            <span class="badge" id="latency-badge">0.0 ms ALGO DELAY</span>
+          </div>
+          <div class="canvas-wrapper" id="canvas-container">
+            <canvas id="spectral-canvas" width="640" height="240" aria-label="Spectral Waterfall Display"></canvas>
+            <div class="limiter-led" id="limiter-led" aria-hidden="true" title="Padé Saturation Limiter Active"></div>
+          </div>
+        </article>
+
+        <article class="card ribbon-card">
+          <div class="card-header">
+            <h2>FORMANT WARP (X) × DYNAMIC CARVER DEPTH (Y)</h2>
+            <span class="badge badge-accent">2-AXIS ACCESSIBLE</span>
+          </div>
+          <div class="ribbon-wrapper">
+            <accessible-xy-ribbon id="xy-ribbon"></accessible-xy-ribbon>
+          </div>
+        </article>
+      </div>
+
+      <article class="card eq-card">
         <div class="card-header">
-          <h2>SPECTRAL WATERFALL & METERING</h2>
-          <span class="badge" id="latency-badge">0.0 ms ALGO DELAY</span>
+          <h2>32-BAND LINKWITZ-RILEY FILTER BANK & CARVER DYNAMICS</h2>
+          <div class="header-tags">
+            <span class="badge">4th-ORDER LR4</span>
+            <span class="badge badge-cyan">DYNAMIC CARVER</span>
+          </div>
         </div>
-        <div class="canvas-wrapper" id="canvas-container">
-          <canvas id="spectral-canvas" width="640" height="240" aria-label="3D Spectral Waterfall and Formant Energy Display"></canvas>
-          <div class="limiter-led" id="limiter-led" aria-hidden="true" title="Padé Saturation Active"></div>
+        <div class="eq-container" id="eq-container">
+          <div class="eq-rack" id="eq-rack">
+            <!-- Dynamically populated by app.js with container-query responsive collapsing -->
+          </div>
         </div>
       </article>
 
-      <article class="card ribbon-card">
+      <div class="panel-grid-bottom">
+        <article class="card">
+          <div class="card-header">
+            <h2>BALLISTICS & NOTCH CARVER</h2>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-attack" label="Attack Time" unit="ms" min="0.0005" max="0.010" step="0.0005" value="0.003"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-release" label="Release Time" unit="ms" min="0.010" max="0.200" step="0.005" value="0.050"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-carve" label="Carve Depth" unit="dB" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-ghost" label="Ghost Articulation" unit="%" min="0" max="1" step="0.01" value="0.15"></accessible-audio-slider>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>MICROTONAL TUNING & BUS SUM</h2>
+            <span class="badge badge-amber" id="pitch-readout">F0: -- Hz</span>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-edo" label="EDO Scale Division" unit="" min="1" max="72" step="1" value="12"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-resmix" label="Resonator Tone Mix" unit="%" min="0" max="1" step="0.01" value="0.25"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-drywet" label="Master Dry / Wet" unit="%" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 2: Spectral & Spatial Resynthesis Inspector (Roadmap Q1-Q2) -->
+    <!-- =================================================================== -->
+    <section id="view-spectral-spatial" class="view-panel" role="tabpanel" aria-labelledby="tab-spectral" hidden>
+      <div class="panel-grid-top">
+        <article class="card">
+          <div class="card-header">
+            <h2>STFT PHASE-VOCODER CROSS-SYNTHESIS</h2>
+            <span class="badge badge-cyan">ROADMAP Q1</span>
+          </div>
+          <div class="controls-stack">
+            <label class="control-row">
+              <span>FFT Frame Size</span>
+              <select id="sel-fft-size" class="select-styled">
+                <option value="512">512 Points (10.6 ms)</option>
+                <option value="1024">1024 Points (21.3 ms)</option>
+                <option value="2048" selected>2048 Points (42.6 ms)</option>
+                <option value="4096">4096 Points (85.3 ms)</option>
+                <option value="8192">8192 Points (170.6 ms)</option>
+              </select>
+            </label>
+
+            <label class="control-row">
+              <span>Window Overlap</span>
+              <select id="sel-overlap" class="select-styled">
+                <option value="0.50">50.0% (Hop = N/2)</option>
+                <option value="0.75" selected>75.0% (Hop = N/4)</option>
+                <option value="0.875">87.5% (Hop = N/8)</option>
+              </select>
+            </label>
+
+            <label class="control-row">
+              <span>Phase Preservation Policy</span>
+              <select id="sel-phase-lock" class="select-styled">
+                <option value="carrier" selected>Carrier Phase Coherent</option>
+                <option value="slpl">Scaled Loose Phase Locking (SLPL)</option>
+              </select>
+            </label>
+
+            <accessible-audio-slider id="sl-stft-gamma" label="Modulator Exponent (γ)" unit="" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-transient-bypass" label="Transient Consonant Bypass" unit="%" min="0" max="1" step="0.01" value="0.75"></accessible-audio-slider>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>7.1.4 DOLBY ATMOS & AMBISONICS PANNER</h2>
+            <span class="badge badge-cyan">ROADMAP Q2</span>
+          </div>
+          <div class="spatial-canvas-wrapper">
+            <canvas id="spatial-canvas" width="320" height="240" aria-label="Spherical Ambisonic Spatial Panner"></canvas>
+          </div>
+          <div class="spatial-telemetry">
+            <span class="badge" id="spatial-azimuth">Azimuth: 0.0°</span>
+            <span class="badge" id="spatial-elevation">Elevation: +15.0°</span>
+            <span class="badge badge-accent">3rd-Order HOA (16-CH)</span>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
         <div class="card-header">
-          <h2>FORMANT WARP & CARVER PAD</h2>
-          <span class="badge badge-accent">2-AXIS ACCESSIBLE</span>
+          <h2>ADAPTIVE BACKGROUND NOISE PROFILER & AUTO-CARVER</h2>
+          <span class="badge badge-cyan">ROADMAP Q2</span>
         </div>
-        <div class="ribbon-wrapper">
-          <accessible-xy-ribbon id="xy-ribbon"></accessible-xy-ribbon>
+        <div class="profiler-grid">
+          <div class="profiler-telemetry">
+            <p><strong>Captured Profile:</strong> <span id="noise-profile-name">Pink Environmental Noise (HVAC Extraction Node)</span></p>
+            <p><strong>Learned Floor Average:</strong> <span class="readout">-42.8 dBFS</span></p>
+            <p><strong>Voice Activity Detection (VAD):</strong> <span class="badge badge-accent">ANSI S3.5 Active</span></p>
+          </div>
+          <div class="controls-stack">
+            <accessible-audio-slider id="sl-noise-learn" label="Learn Duration" unit="s" min="0.5" max="10.0" step="0.5" value="2.5"></accessible-audio-slider>
+            <accessible-audio-slider id="sl-auto-carve-depth" label="Auto-Carve Notch Depth" unit="dB" min="0" max="1" step="0.01" value="0.65"></accessible-audio-slider>
+          </div>
         </div>
       </article>
     </section>
 
-    <!-- Center Section: 32-Band Equalizer Rack (Container-Query Responsive) -->
-    <section class="card eq-card">
-      <div class="card-header">
-        <h2>32-BAND ANALYSIS & SYNTHESIS RACK</h2>
-        <div class="header-tags">
-          <span class="badge">4th-ORDER LR4</span>
-          <span class="badge badge-cyan">DYNAMIC CARVER</span>
-        </div>
-      </div>
-      <div class="eq-container" id="eq-container">
-        <div class="eq-rack" id="eq-rack">
-          <!-- Populated dynamically by app.js with container query grouping -->
-        </div>
-      </div>
-    </section>
+    <!-- =================================================================== -->
+    <!-- SCREEN 3: Microtonal Tuning Lab & Ingestion Deck (Roadmap Q2-Q3)   -->
+    <!-- =================================================================== -->
+    <section id="view-microtonal" class="view-panel" role="tabpanel" aria-labelledby="tab-microtonal" hidden>
+      <div class="panel-grid-top">
+        <article class="card">
+          <div class="card-header">
+            <h2>SCALA (.scl) & KEYBOARD MAP (.kbm) INGESTION</h2>
+            <span class="badge badge-amber">ROADMAP Q2</span>
+          </div>
+          <div class="drop-zone" id="scl-drop-zone">
+            <svg class="drop-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+            </svg>
+            <p><strong>DRAG & DROP SCALA (.scl) FILE</strong></p>
+            <span class="caption">or click to browse local filesystem</span>
+            <input type="file" id="file-scl-input" accept=".scl,.kbm" class="sr-only">
+          </div>
+          <div class="scale-info" id="scale-file-info">
+            <p><strong>Active File:</strong> 19-EDO_Equal_Temperament.scl</p>
+            <p><strong>Scale Cycle:</strong> 19 Notes per Octave</p>
+            <p><strong>MTS-ESP Status:</strong> <span class="badge badge-accent">Client Connected (Master Clock)</span></p>
+          </div>
+        </article>
 
-    <!-- Bottom Row: Precision Macro Controls -->
-    <section class="panel-grid-bottom">
+        <article class="card">
+          <div class="card-header">
+            <h2>POLAR CENT DEVIATION OSCILLOSCOPE</h2>
+            <span class="badge badge-amber">TRACKING STABILITY</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="cent-canvas" width="320" height="240" aria-label="Polar Cent Deviation Ring"></canvas>
+          </div>
+        </article>
+      </div>
+
       <article class="card">
         <div class="card-header">
-          <h2>BALLISTICS & CARVE DEPTH</h2>
+          <h2>19-EDO INTERACTIVE MICROTONAL KEYBOARD</h2>
+          <span class="badge">INTERVAL STEPPER</span>
         </div>
-        <div class="controls-stack">
-          <accessible-audio-slider id="sl-attack" label="Attack Time" unit="ms" min="0.0005" max="0.010" step="0.0005" value="0.003"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-release" label="Release Time" unit="ms" min="0.010" max="0.200" step="0.005" value="0.050"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-carve" label="Carve Depth" unit="dB" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
+        <div class="keyboard-wrapper">
+          <canvas id="keyboard-canvas" width="900" height="120" aria-label="Microtonal Virtual Keyboard"></canvas>
         </div>
       </article>
+    </section>
 
-      <article class="card">
+    <!-- =================================================================== -->
+    <!-- SCREEN 4: Enterprise Admin & Master CFF Registry                   -->
+    <!-- =================================================================== -->
+    <section id="view-admin" class="view-panel" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <article class="card admin-card">
         <div class="card-header">
-          <h2>MICROTONAL EDO TUNER</h2>
-          <span class="badge badge-amber" id="pitch-readout">F0: -- Hz</span>
+          <h2>MASTER CFF CAPABILITIES, FUNCTIONS & FEATURES REGISTRY</h2>
+          <div class="header-actions-sub">
+            <button id="btn-cff-reset" class="btn-secondary">RESET DEFAULTS</button>
+            <button id="btn-cff-export" class="btn-secondary">EXPORT JSON</button>
+          </div>
         </div>
-        <div class="controls-stack">
-          <accessible-audio-slider id="sl-edo" label="EDO Scale Division" unit="" min="1" max="72" step="1" value="12"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-resmix" label="Resonator Tone Mix" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-ghost" label="Ghost Articulation" unit="%" min="0" max="1" step="0.01" value="0.0"></accessible-audio-slider>
-          <accessible-audio-slider id="sl-drywet" label="Master Dry / Wet" unit="%" min="0" max="1" step="0.01" value="1.0"></accessible-audio-slider>
+
+        <div class="filter-bar">
+          <input type="text" id="cff-search" class="input-styled" placeholder="Filter by UUIDv4 or CFF ID..." aria-label="Search CFF Registry">
+          <select id="cff-group-filter" class="select-styled" aria-label="Filter by Group">
+            <option value="ALL">All 7 Functional Groups</option>
+            <option value="GROUP-1">Group 1: Spectral Filtering</option>
+            <option value="GROUP-2">Group 2: Temporal Latency & Ballistics</option>
+            <option value="GROUP-3">Group 3: Microtonal Pitch & Resonators</option>
+            <option value="GROUP-4">Group 4: Dynamic Range & Saturation</option>
+            <option value="GROUP-5">Group 5: STFT Resynthesis (Roadmap)</option>
+            <option value="GROUP-6">Group 6: Spatial Audio (Roadmap)</option>
+            <option value="GROUP-7">Group 7: Runtimes & Infrastructure</option>
+          </select>
+        </div>
+
+        <div class="table-responsive">
+          <table class="cff-table" id="cff-table">
+            <thead>
+              <tr>
+                <th scope="col">UUIDv4 ID</th>
+                <th scope="col">Group</th>
+                <th scope="col">CFF Identifier</th>
+                <th scope="col">Status</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="cff-tbody">
+              <!-- Dynamically rendered by AdminCFFRegistry.js -->
+            </tbody>
+          </table>
         </div>
       </article>
     </section>
   </main>
 
   <!-- Live Assistive Status Region -->
-  <div role="status" aria-live="polite" class="sr-only" id="aria-status">Engine Idle</div>
+  <div role="status" aria-live="polite" class="sr-only" id="aria-status">Engine Initialized</div>
 
   <!-- Microphone Permission Error Dialog -->
   <dialog id="dlg-mic-error" class="modal-dialog">
@@ -110,13 +303,13 @@
       <h3>Microphone Access Blocked</h3>
       <p>The Vocoder engine requires an active speech modulator input to sculpt the ambient noise carrier.</p>
       <ol>
-        <li>Click the camera/microphone lock icon in your browser address bar.</li>
+        <li>Click the lock or camera icon in your browser address bar.</li>
         <li>Set <strong>Microphone</strong> permissions to <strong>Allow</strong>.</li>
         <li>Reload the page or click below to retry.</li>
       </ol>
       <div class="modal-actions">
         <button id="btn-mic-retry" class="btn-primary">RETRY CONNECTION</button>
-        <button id="btn-mic-synth" class="btn-secondary">USE INTERNAL TEST TONE</button>
+        <button id="btn-mic-synth" class="btn-secondary">USE TEST OSCILLATOR</button>
       </div>
     </div>
   </dialog>

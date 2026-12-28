@@ -2,9 +2,9 @@
  * ============================================================================
  * Enterprise Systems Architecture: Vocoder & Ambient Cross-Synthesis Engine
  * File:        VocoderEngine.hpp
- * UUIDv7:      01a2b2cb-568b-7c94-bf01-ea82a463a12b
+ * UUIDv7:      01a2bbbd-934a-7802-88f3-682a8f78cf60
  * SemVer:      v3.0.0
- * Timestamp:   2026-12-26T14:40:00Z
+ * Timestamp:   2026-12-28T08:21:33Z
  * Description: Production C++20 32-band AVX2/Portable SIMD Vocoder Core.
  * ============================================================================
  */
@@ -153,7 +153,6 @@ public:
             float carvedSum = 0.0f;
 
             for (size_t b = 0; b < NUM_BANDS; ++b) {
-                // Analysis DF2T
                 float out_an1 = analysisBank.b0[b] * modSample + analysisBank.s1_z1[b];
                 analysisBank.s1_z1[b] = analysisBank.s1_z2[b] - analysisBank.a1[b] * out_an1;
                 analysisBank.s1_z2[b] = analysisBank.b2[b] * modSample - analysisBank.a2[b] * out_an1;
@@ -166,7 +165,6 @@ public:
                 float c = (absMod > analysisEnvelopes[b]) ? attackCoeff : releaseCoeff;
                 analysisEnvelopes[b] = c * analysisEnvelopes[b] + (1.0f - c) * absMod;
 
-                // Synthesis DF2T
                 float out_sy1 = synthesisBank.b0[b] * carSample + synthesisBank.s1_z1[b];
                 synthesisBank.s1_z1[b] = synthesisBank.s1_z2[b] - synthesisBank.a1[b] * out_sy1;
                 synthesisBank.s1_z2[b] = synthesisBank.b2[b] * carSample - synthesisBank.a2[b] * out_sy1;

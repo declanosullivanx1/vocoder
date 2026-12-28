@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-7f0b-a9e0-71339ff1ba95
+ * UUIDv7:    01a2bbbd-9349-7039-89ab-d72685ba050c
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: Lock-free SPSC Circular RingBuffer backed by SharedArrayBuffer.
  */
 

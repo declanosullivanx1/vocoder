@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-7c39-ac33-28f18cd42c9c
+ * UUIDv7:    01a2bbbd-9348-7a99-a462-049b0ef94fdb
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: Input-sanitized audio slider with tabular numeric displays
  *              and unit formatting. Enforces WCAG 2.2 touch targets.
  */
@@ -48,7 +48,7 @@ export class AccessibleAudioSlider extends HTMLElement {
           position: relative;
           display: flex;
           align-items: center;
-          height: 32px; /* 32px touch target */
+          height: 32px; /* 32px hit boundary */
         }
         input[type="range"] {
           width: 100%;
@@ -90,7 +90,7 @@ export class AccessibleAudioSlider extends HTMLElement {
   bindEvents() {
     this.range.addEventListener('input', (e) => {
       let raw = parseFloat(e.target.value);
-      // Hard boundary sanitization against NaN / Infinity
+      // Boundary sanitization against NaN / Infinity
       if (isNaN(raw) || !isFinite(raw)) raw = this.min;
       this.value = Math.min(Math.max(raw, this.min), this.max);
 

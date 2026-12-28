@@ -1,13 +1,13 @@
 desc:Ambient Cross-Synthesis Vocoder & Dynamic Carver (v3.0.0)
-// UUIDv7:    01a2b2cb-568c-766c-ad32-0e8d1447f62a
+// UUIDv7:    01a2bbbd-934a-7e21-835f-95a826276b21
 // SemVer:    v3.0.0
-// Timestamp: 2026-12-26T14:40:00Z
+// Timestamp: 2026-12-28T08:21:33Z
 
 slider1:1.0<0.5,2.0,0.01>Formant Pitch Warp
 slider2:3.0<0.5,10.0,0.1>Attack Time (ms)
 slider3:50.0<10.0,200.0,1.0>Release Time (ms)
 slider4:0.0<0.0,1.0,0.01>Sidechain Carve Depth
-slider5:0.0<0.0,1.0,0.01>Ghost Voice Blend
+slider5:0.15<0.0,1.0,0.01>Ghost Voice Blend
 slider6:1.0<0.0,1.0,0.01>Dry/Wet Mix
 
 in_pin:Carrier Left

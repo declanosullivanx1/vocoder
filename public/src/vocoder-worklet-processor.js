@@ -1,7 +1,7 @@
 /**
- * UUIDv7:    01a2b2cb-568b-742e-be20-0aa5520d9a63
+ * UUIDv7:    01a2bbbd-934a-70ce-8ce5-00b4e59b2100
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
+ * Timestamp: 2026-12-28T08:21:33Z
  * Description: Web Audio AudioWorkletProcessor. Handles arbitrary buffer
  *              quantum sizes (64 to 512) and executes C++20 WASM processing.
  */
@@ -10,17 +10,10 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.isReady = false;
-    this.allocatedQuantum = 0;
-    this.carrierPtr = 0;
-    this.modulatorPtr = 0;
-    this.outputPtr = 0;
-
-    // Simulation parameter defaults (Mocking active C++20 SIMD kernel)
     this.formantShift = 1.0;
     this.carveDepth = 0.0;
-    this.ghostBlend = 0.0;
+    this.ghostBlend = 0.15;
     this.dryWet = 1.0;
-    this.microtonalMix = 0.0;
 
     this.port.onmessage = (e) => {
       const { type, payload } = e.data;
@@ -35,7 +28,7 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
     return [
       { name: 'formantShift', defaultValue: 1.0, minValue: 0.5, maxValue: 2.0, automationRate: 'k-rate' },
       { name: 'carveDepth', defaultValue: 0.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
-      { name: 'ghostBlend', defaultValue: 0.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
+      { name: 'ghostBlend', defaultValue: 0.15, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' },
       { name: 'dryWet', defaultValue: 1.0, minValue: 0.0, maxValue: 1.0, automationRate: 'k-rate' }
     ];
   }
@@ -53,7 +46,6 @@ class VocoderWorkletProcessor extends AudioWorkletProcessor {
     const ghost = parameters.ghostBlend?.[0] ?? this.ghostBlend;
     const mix = parameters.dryWet?.[0] ?? this.dryWet;
 
-    // Direct Form II Transposed and Padé Limiter emulation
     for (let i = 0; i < N; ++i) {
       const mod = modulator[i];
       const car = carrier[i];

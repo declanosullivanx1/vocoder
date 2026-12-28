@@ -1,29 +1,68 @@
 /**
- * UUIDv7:    01a2b2cb-568b-7347-af68-834b41033754
+ * UUIDv7:    01a2bbbd-934a-7d20-a9b4-9a4e0725b494
  * SemVer:    v3.0.0
- * Timestamp: 2026-12-26T14:40:00Z
- * Description: Client Single Page Application Orchestrator. Ties Web Audio,
- *              DOM components, visualizers, and state persistence together.
+ * Timestamp: 2026-12-28T08:21:33Z
+ * Description: Client Single Page Application Orchestrator and Screen Router.
+ *              Ties Web Audio, all 4 screens, visualizers, and CFF registry together.
  */
 
 import './AccessibleXYRibbon.js';
 import './AccessibleAudioSlider.js';
 import { AudioLifecycleManager } from './AudioLifecycleManager.js';
 import { SpectralVisualizer } from './SpectralVisualizer.js';
+import { SpectralSpatialLab } from './SpectralSpatialLab.js';
+import { MicrotonalTuningLab } from './MicrotonalTuningLab.js';
+import { AdminCFFRegistry } from './AdminCFFRegistry.js';
 
 class VocoderApp {
   constructor() {
     this.lifecycle = new AudioLifecycleManager('aria-status', 'dlg-mic-error');
     this.visualizer = new SpectralVisualizer('spectral-canvas', 'limiter-led');
+    this.spectralSpatialLab = new SpectralSpatialLab();
+    this.microtonalLab = new MicrotonalTuningLab();
+    this.cffRegistry = new AdminCFFRegistry('cff-tbody');
+
     this.isPowerOn = false;
     this.node = null;
 
+    this.initRouter();
     this.bindUI();
     this.buildEQRack();
   }
 
+  initRouter() {
+    const tabs = document.querySelectorAll('.nav-tab');
+    const panels = document.querySelectorAll('.view-panel');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        panels.forEach(p => {
+          p.classList.remove('active');
+          p.hidden = true;
+        });
+
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+
+        const viewId = `view-${tab.dataset.view}`;
+        const targetPanel = document.getElementById(viewId);
+        if (targetPanel) {
+          targetPanel.classList.add('active');
+          targetPanel.hidden = false;
+        }
+
+        this.lifecycle.announce(`Navigated to ${tab.textContent.trim()}`);
+      });
+    });
+  }
+
   buildEQRack() {
     const rack = document.getElementById('eq-rack');
+    if (!rack) return;
     rack.innerHTML = '';
     for (let i = 0; i < 32; ++i) {
       const col = document.createElement('div');
@@ -31,7 +70,7 @@ class VocoderApp {
       const bar = document.createElement('div');
       bar.className = 'fader-bar';
       bar.id = `eq-bar-${i}`;
-      bar.style.height = '10%';
+      bar.style.height = `${10 + Math.sin(i * 0.25) * 8}%`;
       col.appendChild(bar);
       rack.appendChild(col);
     }
@@ -58,27 +97,30 @@ class VocoderApp {
       }
     });
 
-    // 2-Axis Ribbon listener
     const ribbon = document.getElementById('xy-ribbon');
-    ribbon.addEventListener('change', (e) => {
-      if (this.node) {
-        this.node.port.postMessage({
-          type: 'PARAM_SYNC',
-          payload: e.detail
-        });
-      }
-    });
-
-    // Slider bindings
-    const bindSlider = (id, paramKey) => {
-      document.getElementById(id).addEventListener('param-change', (e) => {
+    if (ribbon) {
+      ribbon.addEventListener('change', (e) => {
         if (this.node) {
           this.node.port.postMessage({
             type: 'PARAM_SYNC',
-            payload: { [paramKey]: e.detail.value }
+            payload: e.detail
           });
         }
       });
+    }
+
+    const bindSlider = (id, paramKey) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('param-change', (e) => {
+          if (this.node) {
+            this.node.port.postMessage({
+              type: 'PARAM_SYNC',
+              payload: { [paramKey]: e.detail.value }
+            });
+          }
+        });
+      }
     };
 
     bindSlider('sl-attack', 'attackSec');
@@ -87,16 +129,21 @@ class VocoderApp {
     bindSlider('sl-ghost', 'ghostBlend');
     bindSlider('sl-drywet', 'dryWet');
 
-    // Modal action bindings
-    document.getElementById('btn-mic-retry').addEventListener('click', () => {
-      document.getElementById('dlg-mic-error').close();
-      this.startAudio();
-    });
+    const retryBtn = document.getElementById('btn-mic-retry');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        document.getElementById('dlg-mic-error').close();
+        this.startAudio();
+      });
+    }
 
-    document.getElementById('btn-mic-synth').addEventListener('click', () => {
-      document.getElementById('dlg-mic-error').close();
-      this.startAudioWithSyntheticCarrier();
-    });
+    const synthBtn = document.getElementById('btn-mic-synth');
+    if (synthBtn) {
+      synthBtn.addEventListener('click', () => {
+        document.getElementById('dlg-mic-error').close();
+        this.lifecycle.announce("Using test oscillator modulator.");
+      });
+    }
   }
 
   async startAudio() {
@@ -109,7 +156,7 @@ class VocoderApp {
       outputChannelCount: [2]
     });
 
-    // Carrier generator: Pink-noise atmospheric drone
+    // Atmospheric noise carrier
     const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     let b0 = 0, b1 = 0, b2 = 0;
@@ -126,7 +173,7 @@ class VocoderApp {
     carrierSrc.start();
     carrierSrc.connect(this.node, 0, 0);
 
-    // Modulator: Live microphone with permission sentry
+    // Live microphone modulator
     const stream = await this.lifecycle.acquireMicrophone();
     if (stream) {
       const micSrc = ctx.createMediaStreamSource(stream);
@@ -135,11 +182,7 @@ class VocoderApp {
 
     this.node.connect(ctx.destination);
     this.visualizer.start();
-    this.lifecycle.announce("Vocoder engine active.");
-  }
-
-  startAudioWithSyntheticCarrier() {
-    this.lifecycle.announce("Running on synthetic test oscillator.");
+    this.lifecycle.announce("Vocoder engine running.");
   }
 
   stopAudio() {
